@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سباق بناء البرج 🧱</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap');
+        
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f0f4f8;
+            user-select: none;
+            overflow: hidden; /* يمنع الصعود والنزول */
+            height: 100vh;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Tower Styling - تم تصغير الارتفاع ليناسب الصفحة */
+        .tower-slot {
+            display: flex;
+            flex-direction: column-reverse;
+            align-items: center;
+            height: 260px; /* تقليل الارتفاع الإجمالي */
+            width: 80px;
+            border-bottom: 4px solid #2d3748;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .floor {
+            width: 70px;
+            height: 28px; /* تقليل ارتفاع الطابق */
+            background: #ecc94b;
+            border: 2px solid #b7791f;
+            border-radius: 4px;
+            margin-bottom: 2px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 12px;
+            color: #744210;
+            animation: buildIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 3px 0 #b7791f;
+        }
+
+        .tower-base {
+            width: 90px;
+            height: 15px;
+            background: #4a5568;
+            border-radius: 4px;
+            margin-top: 5px;
+        }
+
+        /* Wheel Styling - تصغير العجلة */
+        #wheel-container {
+            position: relative;
+            width: 190px;
+            height: 190px;
+            margin: 0 auto;
+        }
+
+        #wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 5px solid #2d3748;
+            position: relative;
+            overflow: hidden;
+            transition: transform 4s cubic-bezier(0.15, 0, 0.15, 1);
+        }
+
+        .wheel-pointer {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 25px;
+            height: 30px;
+            background: #e53e3e;
+            clip-path: polygon(50% 100%, 0 0, 100% 0);
+            z-index: 30;
+        }
+
+        .slice {
+            position: absolute;
+            width: 50%;
+            height: 50%;
+            transform-origin: 100% 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9px;
+            font-weight: bold;
+            color: white;
+            text-align: center;
+            padding-bottom: 35px;
+        }
+
+        .remove-mode-active {
+            border: 3px dashed #f56565 !important;
+            background-color: #fff5f5 !important;
+        }
+
+        @keyframes buildIn {
+            from { transform: translateY(-30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="p-2">
+
+    <div class="flex justify-between items-center bg-white p-3 rounded-2xl shadow-sm mb-3 border border-slate-200 mx-2">
+        <div class="flex items-center gap-2">
+            <span class="text-2xl">🧱</span>
+            <h1 class="text-xl font-black text-slate-800">تحدي بناء البرج</h1>
+        </div>
+        
+        <div class="flex gap-2">
+            <button id="toggleMode" class="px-4 py-1.5 bg-blue-600 text-white rounded-xl font-bold text-sm shadow-md flex items-center gap-2 transition-all">
+                <span id="modeIcon">🏗️</span>
+                <span id="modeText">بناء طابق</span>
+            </button>
+            <button onclick="resetGame()" class="px-4 py-1.5 bg-slate-200 text-slate-700 rounded-xl font-bold text-sm hover:bg-slate-300">
+                هدم
+            </button>
+        </div>
+    </div>
+
+    <div class="flex flex-row gap-4 px-2 flex-1 overflow-hidden">
+        
+        <div id="towers-area" class="w-3/4 flex flex-row justify-around items-end bg-white p-6 rounded-[2.5rem] shadow-inner border border-slate-100 h-full">
+            </div>
+
+        <div class="w-1/4 flex flex-col gap-3">
+            <div class="bg-white p-4 rounded-[2rem] shadow-lg border border-slate-100 text-center flex-1 flex flex-col justify-center">
+                <h2 class="font-bold text-base mb-3 text-slate-700">عجلة الحظ 🎡</h2>
+                <div id="wheel-container">
+                    <div class="wheel-pointer"></div>
+                    <div id="wheel"></div>
+                </div>
+                <button onclick="spinWheel()" id="spinBtn" class="mt-4 w-full py-3 bg-indigo-600 text-white rounded-xl font-black text-lg shadow-md active:scale-95">
+                    لف!
+                </button>
+                <div id="wheelResult" class="mt-2 p-2 bg-slate-50 rounded-xl font-bold text-indigo-800 text-xs min-h-[40px] flex items-center justify-center">
+                    جاهز؟
+                </div>
+            </div>
+
+            <div class="bg-amber-50 p-3 rounded-2xl border border-amber-100">
+                <h3 class="font-black text-amber-900 text-xs mb-1">القواعد:</h3>
+                <ul class="text-[11px] text-amber-800 leading-tight">
+                    <li>🏗️ اضغط للمساحة للبناء.</li>
+                    <li>🧨 للخصم حول الوضع لـ "إزالة".</li>
+                    <li>🏆 الفوز عند 8 طوابق!</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div id="winnerOverlay" class="fixed inset-0 bg-slate-900/90 flex items-center justify-center z-50 hidden">
+        <div class="bg-white p-10 rounded-[3rem] text-center max-w-sm mx-auto border-b-8 border-indigo-500">
+            <div class="text-6xl mb-4">🏗️👑</div>
+            <h2 id="winnerText" class="text-2xl font-black mb-6 text-slate-800">مبروك!</h2>
+            <button onclick="closeOverlay()" class="px-8 py-2 bg-indigo-600 text-white rounded-xl font-bold">استمرار</button>
+        </div>
+    </div>
+
+    <audio id="buildSound" src="https://assets.mixkit.co/active_storage/sfx/2045/2045-preview.mp3" preload="auto"></audio>
+    <audio id="removeSound" src="https://assets.mixkit.co/active_storage/sfx/1120/1120-preview.mp3" preload="auto"></audio>
+    <audio id="winSound" src="https://assets.mixkit.co/active_storage/sfx/2019/2019-preview.mp3" preload="auto"></audio>
+
+    <script>
+        let teamNames = ['فريق 1', 'فريق 2', 'فريق 3', 'فريق 4', 'فريق 5', 'فريق 6', 'فريق 7'];
+        let towerHeights = [0, 0, 0, 0, 0, 0, 0];
+        let isRemoveMode = false;
+        let isSpinning = false;
+
+        const wheelOptions = [
+            { text: "إضافة طابق 🧱", color: "#48bb78" },
+            { text: "إضافة وخصم 🔄", color: "#ed8936" },
+            { text: "طابقين 🔥", color: "#e53e3e" },
+            { text: "لا شيء 💨", color: "#a0aec0" },
+            { text: "إعادة الدور 🔁", color: "#4299e1" },
+            { text: "إضافة طابق 🧱", color: "#48bb78" },
+            { text: "إضافة وخصم 🔄", color: "#ed8936" },
+            { text: "لا شيء 💨", color: "#a0aec0" }
+        ];
+
+        function init() {
+            renderTowers();
+            createWheel();
+        }
+
+        document.getElementById('toggleMode').addEventListener('click', function() {
+            isRemoveMode = !isRemoveMode;
+            this.classList.toggle('bg-blue-600');
+            this.classList.toggle('bg-red-600');
+            document.getElementById('modeText').innerText = isRemoveMode ? 'إزالة طابق' : 'بناء طابق';
+            document.getElementById('modeIcon').innerText = isRemoveMode ? '🧨' : '🏗️';
+            document.getElementById('towers-area').classList.toggle('remove-mode-active');
+        });
+
+        function renderTowers() {
+            const area = document.getElementById('towers-area');
+            area.innerHTML = '';
+            for (let i = 0; i < 7; i++) {
+                const container = document.createElement('div');
+                container.className = 'flex flex-col items-center';
+
+                const slot = document.createElement('div');
+                slot.className = 'tower-slot';
+                slot.onclick = () => handleTowerClick(i);
+
+                for (let h = 0; h < towerHeights[i]; h++) {
+                    const floor = document.createElement('div');
+                    floor.className = 'floor';
+                    floor.innerText = h + 1;
+                    if (h === towerHeights[i] - 1) floor.style.background = '#F6E05E';
+                    slot.appendChild(floor);
+                }
+
+                const base = document.createElement('div');
+                base.className = 'tower-base';
+
+                const nameLabel = document.createElement('div');
+                nameLabel.className = 'mt-2 text-center font-bold text-xs bg-slate-100 px-3 py-1 rounded-lg cursor-pointer';
+                nameLabel.innerText = teamNames[i];
+                nameLabel.onclick = (e) => { e.stopPropagation(); editName(i); };
+
+                container.appendChild(slot);
+                container.appendChild(base);
+                container.appendChild(nameLabel);
+                area.appendChild(container);
+            }
+        }
+
+        function handleTowerClick(index) {
+            if (isRemoveMode) {
+                if (towerHeights[index] > 0) {
+                    towerHeights[index]--;
+                    playSound('removeSound');
+                }
+            } else {
+                if (towerHeights[index] < 8) {
+                    towerHeights[index]++;
+                    playSound('buildSound');
+                    if (towerHeights[index] === 8) {
+                        playSound('winSound');
+                        showWinner(teamNames[index]);
+                    }
+                }
+            }
+            renderTowers();
+        }
+
+        function playSound(id) {
+            const s = document.getElementById(id);
+            s.currentTime = 0; s.play().catch(e=>{});
+        }
+
+        function editName(index) {
+            const n = prompt('اسم الفريق:', teamNames[index]);
+            if (n) { teamNames[index] = n; renderTowers(); }
+        }
+
+        function createWheel() {
+            const wheel = document.getElementById('wheel');
+            const deg = 360 / wheelOptions.length;
+            wheelOptions.forEach((opt, i) => {
+                const slice = document.createElement('div');
+                slice.className = 'slice';
+                slice.style.backgroundColor = opt.color;
+                slice.style.transform = `rotate(${deg * i}deg) skewY(${90 - deg}deg)`;
+                const text = document.createElement('div');
+                text.innerText = opt.text;
+                text.style.transform = `skewY(-${90 - deg}deg) rotate(${deg/2}deg) translate(15px, 45px)`;
+                slice.appendChild(text);
+                wheel.appendChild(slice);
+            });
+        }
+
+        function spinWheel() {
+            if (isSpinning) return;
+            isSpinning = true;
+            const wheel = document.getElementById('wheel');
+            const res = document.getElementById('wheelResult');
+            res.innerText = "🔄 جاري التحديد...";
+            const rot = 3600 + Math.floor(Math.random() * 3600);
+            wheel.style.transform = `rotate(${rot}deg)`;
+            setTimeout(() => {
+                isSpinning = false;
+                const opt = wheelOptions[Math.floor(((360 - (rot % 360)) % 360) / (360 / wheelOptions.length))];
+                res.innerText = "النتيجة: " + opt.text;
+            }, 4000);
+        }
+
+        function showWinner(name) {
+            document.getElementById('winnerText').innerText = `مبروك لفريق ${name}! 🏆`;
+            document.getElementById('winnerOverlay').classList.remove('hidden');
+        }
+
+        function closeOverlay() { document.getElementById('winnerOverlay').classList.add('hidden'); }
+
+        function resetGame() {
+            if (confirm('هدم الأبراج؟')) { towerHeights = [0,0,0,0,0,0,0]; renderTowers(); }
+        }
+
+        init();
+    </script>
+</body>
+</html>

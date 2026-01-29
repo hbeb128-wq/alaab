@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سباق الفصول - نسخة الشاشة الواحدة</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap');
+        
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f1f5f9;
+            user-select: none;
+            overflow: hidden; /* منع التمرير لضمان بقاء كل شيء في شاشة واحدة */
+            height: 100vh;
+        }
+
+        /* حاوية المسارات المضغوطة */
+        .track-grid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 4px;
+            background: #2d3748;
+            padding: 4px; 
+            border-radius: 8px;
+            border: 2px solid #4a5568;
+        }
+
+        .track-spot {
+            height: 65px; /* تقليل الارتفاع قليلاً لضغط المسارات */
+            border: 1px dashed #4a5568;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .car {
+            font-size: 3.8rem; /* حجم كبير جداً وواضح */
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            cursor: pointer;
+            z-index: 10;
+            line-height: 1;
+            filter: drop-shadow(0 3px 5px rgba(0,0,0,0.4));
+        }
+
+        .reverse-mode .car {
+            filter: grayscale(0.5) brightness(0.7) sepia(1) hue-rotate(-50deg) saturate(3);
+        }
+
+        .finish-line {
+            background: repeating-conic-gradient(#fff 0% 25%, #000 0% 50%) 50% / 10px 10px;
+        }
+
+        /* تعديل العجلة لتكون أصغر وتناسب الجانب */
+        #wheel-container {
+            position: relative;
+            width: 180px;
+            height: 180px;
+            margin: 0 auto;
+        }
+
+        #wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 4px solid #333;
+            position: relative;
+            overflow: hidden;
+            transition: transform 4s cubic-bezier(0.15, 0, 0.15, 1);
+        }
+
+        .slice {
+            position: absolute;
+            width: 50%;
+            height: 50%;
+            transform-origin: 100% 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9px;
+            font-weight: bold;
+            color: white;
+            padding-bottom: 30px;
+        }
+
+        .wheel-pointer {
+            position: absolute;
+            top: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 25px;
+            height: 25px;
+            background: red;
+            clip-path: polygon(50% 100%, 0 0, 100% 0);
+            z-index: 20;
+        }
+    </style>
+</head>
+<body class="p-2">
+
+    <div class="h-full flex flex-col gap-2">
+        
+        <div class="flex justify-between items-center bg-white px-4 py-2 rounded-xl shadow-sm border border-slate-200">
+            <h1 class="text-xl font-black text-slate-800">🏁 سباق الفصول</h1>
+            <div class="flex gap-2">
+                <button id="toggleMode" class="px-4 py-1.5 bg-blue-600 text-white rounded-lg font-bold text-sm shadow active:scale-95 transition-all">
+                    الوضع: تقدم
+                </button>
+                <button onclick="resetGame()" class="px-4 py-1.5 bg-slate-200 text-slate-700 rounded-lg font-bold text-sm hover:bg-slate-300">
+                    تصفير
+                </button>
+            </div>
+        </div>
+
+        <div class="flex flex-1 gap-3 overflow-hidden">
+            <div id="tracks-container" class="w-3/4 flex flex-col justify-between py-1">
+                </div>
+
+            <div class="w-1/4 flex flex-col gap-3">
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 text-center flex-1 flex flex-col justify-center">
+                    <h2 class="font-bold text-sm mb-2 text-slate-500">العجلة العشوائية</h2>
+                    
+                    <div id="wheel-container">
+                        <div class="wheel-pointer"></div>
+                        <div id="wheel"></div>
+                    </div>
+
+                    <button onclick="spinWheel()" id="spinBtn" class="mt-4 w-full py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-black text-lg shadow-lg active:scale-95 transition-all">
+                        تدوير!
+                    </button>
+                    
+                    <div id="wheelResult" class="mt-2 p-3 bg-slate-50 rounded-lg font-bold text-purple-700 text-sm border border-purple-100 min-h-[50px] flex items-center justify-center">
+                        اضغط للبدء
+                    </div>
+                </div>
+
+                <div class="bg-blue-50 p-3 rounded-xl border border-blue-100">
+                    <p class="text-[11px] text-blue-800 leading-tight">
+                        💡 <b>طريقة اللعب:</b> دور العجلة، ثم <b>اضغط على السيارة الكبيرة</b> مباشرة لتحريكها.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="winnerOverlay" class="fixed inset-0 bg-black/80 flex items-center justify-center z-50 hidden">
+        <div class="bg-white p-8 rounded-3xl text-center max-w-sm mx-auto">
+            <div class="text-6xl mb-4">🏆</div>
+            <h2 id="winnerText" class="text-2xl font-black mb-6">فريق فائز!</h2>
+            <button onclick="closeOverlay()" class="px-8 py-2 bg-blue-600 text-white rounded-xl font-bold">استمرار</button>
+        </div>
+    </div>
+
+    <audio id="carSound" src="https://assets.mixkit.co/active_storage/sfx/2544/2544-preview.mp3" preload="auto"></audio>
+    <audio id="winSound" src="https://assets.mixkit.co/active_storage/sfx/1435/1435-preview.mp3" preload="auto"></audio>
+
+    <script>
+        const carIcons = ['🚗', '🏎️', '🚕', '🚓', '🚜', '🚑', '🚌'];
+        let classNames = ['فريق 1', 'فريق 2', 'فريق 3', 'فريق 4', 'فريق 5', 'فريق 6', 'فريق 7'];
+        
+        const wheelOptions = [
+            { text: "خطوة 1", color: "#3182ce" },
+            { text: "1 + رجع خصم", color: "#d69e2e" },
+            { text: "خطوة (اختر)", color: "#38a169" },
+            { text: "خطوة 1", color: "#3182ce" },
+            { text: "1 + رجع خصم", color: "#d69e2e" },
+            { text: "خطوتان!!", color: "#e53e3e" },
+            { text: "خطوة 1", color: "#3182ce" },
+            { text: "خطوة (اختر)", color: "#38a169" }
+        ];
+
+        const totalSpots = 7;
+        let carPositions = [0, 0, 0, 0, 0, 0, 0];
+        let isReverseMode = false;
+        let isSpinning = false;
+
+        function init() {
+            renderTracks();
+            createWheel();
+        }
+
+        document.getElementById('toggleMode').addEventListener('click', function() {
+            isReverseMode = !isReverseMode;
+            this.innerText = isReverseMode ? 'الوضع: ريوس' : 'الوضع: تقدم';
+            this.classList.toggle('bg-blue-600');
+            this.classList.toggle('bg-red-600');
+            document.body.classList.toggle('reverse-mode');
+        });
+
+        function renderTracks() {
+            const container = document.getElementById('tracks-container');
+            container.innerHTML = '';
+            for (let i = 0; i < 7; i++) {
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-2 h-[13.5%]'; // توزيع دقيق ليناسب الشاشة
+                
+                const label = document.createElement('div');
+                label.className = 'w-24 font-bold text-xs bg-white p-2 rounded shadow-sm border truncate cursor-pointer';
+                label.innerHTML = `<span onclick="editName(${i})">${classNames[i]} ✏️</span>`;
+                
+                const track = document.createElement('div');
+                track.className = 'track-grid flex-1';
+                
+                for (let j = 0; j <= totalSpots; j++) {
+                    const spot = document.createElement('div');
+                    spot.className = `track-spot ${j === totalSpots ? 'finish-line' : ''}`;
+                    if (carPositions[i] === j) {
+                        const car = document.createElement('div');
+                        car.className = 'car';
+                        car.innerText = carIcons[i];
+                        car.onclick = () => handleCarClick(i);
+                        spot.appendChild(car);
+                    }
+                    track.appendChild(spot);
+                }
+                row.appendChild(label);
+                row.appendChild(track);
+                container.appendChild(row);
+            }
+        }
+
+        function editName(index) {
+            const n = prompt('الاسم:', classNames[index]);
+            if (n) { classNames[index] = n; renderTracks(); }
+        }
+
+        function handleCarClick(index) {
+            document.getElementById('carSound').currentTime = 0;
+            document.getElementById('carSound').play().catch(()=>{});
+            if (isReverseMode) moveCar(index, 1, true);
+            else moveCar(index, 1, false);
+        }
+
+        function moveCar(index, steps, rev) {
+            if (rev) carPositions[index] = Math.max(0, carPositions[index] - steps);
+            else {
+                carPositions[index] = Math.min(totalSpots, carPositions[index] + steps);
+                if (carPositions[index] === totalSpots) {
+                    document.getElementById('winSound').play();
+                    document.getElementById('winnerText').innerText = `البطل ${classNames[index]}!`;
+                    document.getElementById('winnerOverlay').classList.remove('hidden');
+                }
+            }
+            renderTracks();
+        }
+
+        function createWheel() {
+            const w = document.getElementById('wheel');
+            const deg = 360 / wheelOptions.length;
+            wheelOptions.forEach((opt, i) => {
+                const slice = document.createElement('div');
+                slice.className = 'slice';
+                slice.style.backgroundColor = opt.color;
+                slice.style.transform = `rotate(${deg * i}deg) skewY(${90 - deg}deg)`;
+                const txt = document.createElement('div');
+                txt.innerText = opt.text;
+                txt.style.transform = `skewY(-${90 - deg}deg) rotate(${deg/2}deg) translate(15px, 45px)`;
+                slice.appendChild(txt);
+                w.appendChild(slice);
+            });
+        }
+
+        function spinWheel() {
+            if (isSpinning) return;
+            isSpinning = true;
+            const res = document.getElementById('wheelResult');
+            res.innerText = "⏳...";
+            const rand = 3000 + Math.random() * 3000;
+            document.getElementById('wheel').style.transform = `rotate(${rand}deg)`;
+            setTimeout(() => {
+                isSpinning = false;
+                const actual = rand % 360;
+                const idx = Math.floor(((360 - actual) % 360) / (360 / wheelOptions.length));
+                res.innerHTML = `<span>${wheelOptions[idx].text}</span>`;
+            }, 4000);
+        }
+
+        function closeOverlay() { document.getElementById('winnerOverlay').classList.add('hidden'); }
+        function resetGame() { if(confirm('تصفير؟')){ carPositions=[0,0,0,0,0,0,0]; renderTracks(); } }
+
+        init();
+    </script>
+</body>
+</html>

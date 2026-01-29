@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سباق أكواب العصير 🍹</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap');
+        
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #fffaf0;
+            user-select: none;
+            overflow: hidden; /* يمنع النزول والصعود تماماً */
+            height: 100vh;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Glass Styling - تم تصغير الحجم قليلاً ليناسب العرض */
+        .glass-container {
+            position: relative;
+            width: 65px; 
+            height: 130px;
+            background: rgba(255, 255, 255, 0.3);
+            border: 3px solid #e2e8f0;
+            border-top: none;
+            border-bottom-left-radius: 15px;
+            border-bottom-right-radius: 15px;
+            overflow: hidden;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.05);
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .glass-container:hover {
+            transform: scale(1.05);
+        }
+
+        .juice-level {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            background: linear-gradient(to top, #f6ad55, #ed8936);
+            transition: height 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .level-marker {
+            position: absolute;
+            left: 0;
+            width: 100%;
+            border-bottom: 1px dashed rgba(0,0,0,0.1);
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        /* Wheel Styling */
+        #wheel-container {
+            position: relative;
+            width: 200px; /* تصغير العجلة قليلاً */
+            height: 200px;
+            margin: 0 auto;
+        }
+
+        #wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 6px solid #4a5568;
+            position: relative;
+            overflow: hidden;
+            transition: transform 4s cubic-bezier(0.15, 0, 0.15, 1);
+        }
+
+        .wheel-pointer {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 25px;
+            height: 30px;
+            background: #e53e3e;
+            clip-path: polygon(50% 100%, 0 0, 100% 0);
+            z-index: 30;
+        }
+
+        .slice {
+            position: absolute;
+            width: 50%;
+            height: 50%;
+            transform-origin: 100% 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: bold;
+            color: white;
+            text-align: center;
+            padding-bottom: 40px;
+        }
+
+        .decrease-mode {
+            border: 4px solid #f56565 !important;
+        }
+    </style>
+</head>
+<body class="p-2">
+
+    <div class="flex justify-between items-center bg-white p-3 rounded-2xl shadow-sm mb-4 border border-orange-100 mx-4">
+        <h1 class="text-2xl font-black text-orange-600">🍹 سباق أكواب العصير</h1>
+        <div class="flex gap-2">
+            <button id="toggleMode" class="px-4 py-1.5 bg-green-500 text-white rounded-xl font-bold shadow-lg flex items-center gap-2 transition-all">
+                <span id="modeIcon">➕</span>
+                <span id="modeText" class="text-sm">إضافة عصير</span>
+            </button>
+            <button onclick="resetGame()" class="px-4 py-1.5 bg-gray-200 text-gray-700 rounded-xl font-bold text-sm hover:bg-gray-300">
+                تصفير
+            </button>
+        </div>
+    </div>
+
+    <div class="flex flex-row gap-4 px-4 flex-1 overflow-hidden">
+        
+        <div id="glasses-container" class="w-3/4 flex flex-row justify-around items-center bg-white p-4 rounded-3xl shadow-inner border border-orange-50 h-full">
+            </div>
+
+        <div class="w-1/4 flex flex-col gap-4">
+            <div class="bg-white p-4 rounded-3xl shadow-xl border border-orange-100 text-center flex-1 flex flex-col justify-center">
+                <h2 class="font-bold text-lg mb-4 text-gray-800">العجلة السحرية 🎡</h2>
+                <div id="wheel-container">
+                    <div class="wheel-pointer"></div>
+                    <div id="wheel"></div>
+                </div>
+                <button onclick="spinWheel()" id="spinBtn" class="mt-4 w-full py-3 bg-orange-500 text-white rounded-2xl font-black text-lg shadow-lg active:scale-95">
+                    لف!
+                </button>
+                <div id="wheelResult" class="mt-2 p-2 bg-orange-50 rounded-xl font-bold text-orange-800 text-sm border border-orange-200">
+                    جاهز؟
+                </div>
+            </div>
+
+            <div class="bg-blue-50 p-3 rounded-2xl border border-blue-100">
+                <h3 class="font-black text-blue-900 text-xs mb-1">القواعد:</h3>
+                <ul class="text-[11px] text-blue-800 leading-tight">
+                    <li>🎯 اضغط الكوب للتعبئة.</li>
+                    <li>🚫 للخصم حول الوضع لإنقاص.</li>
+                    <li>🏆 الفوز عند المستوى 8!</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div id="winnerOverlay" class="fixed inset-0 bg-black/80 flex items-center justify-center z-50 hidden">
+        <div class="bg-white p-8 rounded-[2rem] text-center max-w-sm mx-auto shadow-2xl border-4 border-orange-400">
+            <div class="text-6xl mb-4">🍹🏆</div>
+            <h2 id="winnerText" class="text-2xl font-black mb-6 text-orange-600">مبروك!</h2>
+            <button onclick="closeOverlay()" class="px-8 py-2 bg-orange-500 text-white rounded-xl font-bold hover:bg-orange-600">استمرار</button>
+        </div>
+    </div>
+
+    <audio id="fillSound" src="https://assets.mixkit.co/active_storage/sfx/2045/2045-preview.mp3" preload="auto"></audio>
+    <audio id="emptySound" src="https://assets.mixkit.co/active_storage/sfx/1120/1120-preview.mp3" preload="auto"></audio>
+    <audio id="winSound" src="https://assets.mixkit.co/active_storage/sfx/2019/2019-preview.mp3" preload="auto"></audio>
+
+    <script>
+        let teamNames = ['فريق 1', 'فريق 2', 'فريق 3', 'فريق 4', 'فريق 5', 'فريق 6', 'فريق 7'];
+        let levels = [0, 0, 0, 0, 0, 0, 0];
+        let isDecreaseMode = false;
+        let isSpinning = false;
+
+        const wheelOptions = [
+            { text: "زيادة درجة 🍹", color: "#38a169" },
+            { text: "زيادة وخصم 🔄", color: "#d69e2e" },
+            { text: "زيادة درجتين 🔥", color: "#e53e3e" },
+            { text: "لا شيء 💨", color: "#718096" },
+            { text: "زيادة ودور إضافي 🔁", color: "#3182ce" },
+            { text: "زيادة درجة 🍹", color: "#38a169" },
+            { text: "لا شيء 💨", color: "#718096" },
+            { text: "زيادة وخصم 🔄", color: "#d69e2e" }
+        ];
+
+        const container = document.getElementById('glasses-container');
+        const toggleBtn = document.getElementById('toggleMode');
+
+        function init() {
+            renderGlasses();
+            createWheel();
+        }
+
+        toggleBtn.addEventListener('click', () => {
+            isDecreaseMode = !isDecreaseMode;
+            if (isDecreaseMode) {
+                toggleBtn.classList.replace('bg-green-500', 'bg-red-500');
+                document.getElementById('modeText').innerText = 'إنقاص عصير';
+                document.getElementById('modeIcon').innerText = '➖';
+                container.classList.add('decrease-mode');
+            } else {
+                toggleBtn.classList.replace('bg-red-500', 'bg-green-500');
+                document.getElementById('modeText').innerText = 'إضافة عصير';
+                document.getElementById('modeIcon').innerText = '➕';
+                container.classList.remove('decrease-mode');
+            }
+        });
+
+        function renderGlasses() {
+            container.innerHTML = '';
+            for (let i = 0; i < 7; i++) {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'flex flex-col items-center gap-2';
+
+                const glass = document.createElement('div');
+                glass.className = 'glass-container';
+                glass.onclick = () => handleGlassClick(i);
+
+                for (let m = 1; m < 8; m++) {
+                    const marker = document.createElement('div');
+                    marker.className = 'level-marker';
+                    marker.style.bottom = `${(m / 8) * 100}%`;
+                    glass.appendChild(marker);
+                }
+
+                const juice = document.createElement('div');
+                juice.className = 'juice-level';
+                juice.style.height = `${(levels[i] / 8) * 100}%`;
+                
+                if (levels[i] > 0) {
+                    juice.innerHTML = `<span class="text-white font-black text-lg">${levels[i]}</span>`;
+                }
+
+                glass.appendChild(juice);
+
+                const nameLabel = document.createElement('div');
+                nameLabel.className = 'text-center font-bold text-xs bg-orange-100 px-2 py-1 rounded-full cursor-pointer hover:bg-orange-200';
+                nameLabel.innerText = teamNames[i];
+                nameLabel.onclick = () => editName(i);
+
+                wrapper.appendChild(glass);
+                wrapper.appendChild(nameLabel);
+                container.appendChild(wrapper);
+            }
+        }
+
+        function handleGlassClick(index) {
+            if (isDecreaseMode) {
+                if (levels[index] > 0) {
+                    levels[index]--;
+                    playSound('emptySound');
+                }
+            } else {
+                if (levels[index] < 8) {
+                    levels[index]++;
+                    playSound('fillSound');
+                    if (levels[index] === 8) {
+                        playSound('winSound');
+                        showWinner(teamNames[index]);
+                    }
+                }
+            }
+            renderGlasses();
+        }
+
+        function playSound(id) {
+            const s = document.getElementById(id);
+            s.currentTime = 0;
+            s.play().catch(e => {});
+        }
+
+        function editName(index) {
+            const newName = prompt('تغيير اسم الفريق:', teamNames[index]);
+            if (newName) {
+                teamNames[index] = newName.trim();
+                renderGlasses();
+            }
+        }
+
+        function createWheel() {
+            const deg = 360 / wheelOptions.length;
+            const wheel = document.getElementById('wheel');
+            wheelOptions.forEach((opt, i) => {
+                const slice = document.createElement('div');
+                slice.className = 'slice';
+                slice.style.backgroundColor = opt.color;
+                slice.style.transform = `rotate(${deg * i}deg) skewY(${90 - deg}deg)`;
+                const text = document.createElement('div');
+                text.innerText = opt.text;
+                text.style.transform = `skewY(-${90 - deg}deg) rotate(${deg/2}deg) translate(15px, 50px)`;
+                slice.appendChild(text);
+                wheel.appendChild(slice);
+            });
+        }
+
+        function spinWheel() {
+            if (isSpinning) return;
+            isSpinning = true;
+            const wheel = document.getElementById('wheel');
+            const resultDiv = document.getElementById('wheelResult');
+            resultDiv.innerText = "🌀 جاري التدوير...";
+            const randomRotation = 3600 + Math.floor(Math.random() * 3600);
+            wheel.style.transform = `rotate(${randomRotation}deg)`;
+            setTimeout(() => {
+                isSpinning = false;
+                const actualDeg = randomRotation % 360;
+                const sliceDeg = 360 / wheelOptions.length;
+                const optionIndex = Math.floor(((360 - actualDeg) % 360) / sliceDeg);
+                resultDiv.innerText = "النتيجة: " + wheelOptions[optionIndex].text;
+            }, 4000);
+        }
+
+        function showWinner(name) {
+            document.getElementById('winnerText').innerText = `ألف مبروك لفريق ${name}! 🏆`;
+            document.getElementById('winnerOverlay').classList.remove('hidden');
+        }
+
+        function closeOverlay() {
+            document.getElementById('winnerOverlay').classList.add('hidden');
+        }
+
+        function resetGame() {
+            if (confirm('تصفير الأكواب؟')) {
+                levels = [0, 0, 0, 0, 0, 0, 0];
+                renderGlasses();
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>
